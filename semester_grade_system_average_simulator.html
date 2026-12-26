@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Semester Grade System & Average Simulator</title>
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js via CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #F8FAFC;
+            color: #1E293B;
+        }
+        /* Custom Range Slider */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 6px;
+            background: #E2E8F0;
+            border-radius: 9999px;
+            outline: none;
+            cursor: pointer;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #4F46E5;
+            border: 3px solid #FFFFFF;
+            box-shadow: 0 2px 6px rgba(79, 70, 229, 0.4);
+            cursor: pointer;
+            transition: transform 0.15s ease, background-color 0.15s ease;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+            background: #4338CA;
+        }
+        input[type="range"].final-slider::-webkit-slider-thumb {
+            background: #0D9488;
+            box-shadow: 0 2px 6px rgba(13, 148, 136, 0.4);
+        }
+        input[type="range"].final-slider::-webkit-slider-thumb:hover {
+            background: #0F766E;
+        }
+        .card-shadow {
+            box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.05), 0 1px 3px -1px rgba(15, 23, 42, 0.03);
+        }
+    </style>
+</head>
+<body class="min-h-screen antialiased pb-12">
+
+    <!-- Top Navigation Header -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-20">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-indigo-600 flex items-center justify-center text-white font-bold shadow-sm">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4.26 10.147a60.436 60.436 0 00-.491 6.347A48.627 48.627 0 0112 20.904a48.627 48.627 0 018.232-4.41 60.46 60.46 0 00-.491-6.347m-15.482 0a50.57 50.57 0 00-2.658-.813A59.905 59.905 0 0112 3.493a59.902 59.902 0 0110.399 5.84c-.896.248-1.783.52-2.658.814m-15.482 0A50.697 50.697 0 0112 13.489a50.702 50.702 0 017.74-3.342M6.75 15a.75.75 0 100-1.5.75.75 0 000 1.5zm0 0v-3.675A55.378 55.378 0 0112 8.443m-7.007 11.55A5.981 5.981 0 006.75 15.75v-1.5" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">Semester Grade System &amp; Average Simulator</h1>
+                    <p class="text-xs text-slate-500">Adjust Mid &amp; Final semester marks to see real-time average &amp; GPA impact</p>
+                </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <button id="setBaselineBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition cursor-pointer">
+                    Set Current as Baseline
+                </button>
+                <button id="resetBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-100 transition cursor-pointer">
+                    Reset Defaults
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-6">
+
+        <!-- Exam Weightage Control Bar -->
+        <section class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-4 sm:p-5">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-sm font-bold text-slate-800">Exam Weightage Split</h2>
+                    <p class="text-xs text-slate-500">Control how much Mid Semester vs. Final Semester counts toward each subject's 100-point total.</p>
+                </div>
+                <div class="flex-1 max-w-md w-full">
+                    <div class="flex items-center justify-between text-xs font-semibold mb-1.5">
+                        <span class="text-indigo-700">Mid Sem: <span id="midWeightLabel">40%</span></span>
+                        <span class="text-teal-700">Final Sem: <span id="finalWeightLabel">60%</span></span>
+                    </div>
+                    <input type="range" id="weightSlider" min="0" max="60" step="5" value="40">
+                    <div class="flex justify-between text-[10px] text-slate-400 mt-1">
+                        <button type="button" id="finalOnlyBtn" class="hover:text-teal-700 font-semibold transition cursor-pointer">0% / 100% (Final Only)</button>
+                        <span>20% / 80%</span>
+                        <span>40% / 60%</span>
+                        <span>60% / 40%</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4 Live KPI Summary Cards -->
+        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <!-- Overall Average -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5">
+                <div class="flex items-center justify-between mb-1">
+                    <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Overall Average</span>
+                    <span id="avgDeltaBadge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">0.00%</span>
+                </div>
+                <div class="flex items-baseline gap-2">
+                    <span id="kpiOverallAvg" class="text-3xl font-extrabold text-slate-900 tabular-nums">78.4%</span>
+                </div>
+                <p id="kpiBaselineHint" class="text-[11px] text-slate-500 mt-1">Baseline: 78.4%</p>
+            </div>
+
+            <!-- Overall Grade -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5">
+                <div class="flex items-center justify-between mb-1">
+                    <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Letter Grade</span>
+                    <span id="kpiStatusPill" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-100">PASS</span>
+                </div>
+                <div class="flex items-baseline gap-2">
+                    <span id="kpiLetterGrade" class="text-3xl font-extrabold text-indigo-600">B+</span>
+                    <span id="kpiGradeDesc" class="text-xs font-medium text-slate-500">Very Good</span>
+                </div>
+                <p class="text-[11px] text-slate-500 mt-1">Pass Line: 33/100 &bull; 90+ A+, 80+ A</p>
+            </div>
+
+            <!-- Estimated GPA (10.0 Scale) -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5">
+                <div class="flex items-center justify-between mb-1">
+                    <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Semester GPA</span>
+                    <span id="gpaDeltaBadge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">0.00</span>
+                </div>
+                <div class="flex items-baseline gap-1.5">
+                    <span id="kpiGpa" class="text-3xl font-extrabold text-teal-600 tabular-nums">8.20</span>
+                    <span class="text-xs font-semibold text-slate-400">/ 10.0</span>
+                </div>
+                <p class="text-[11px] text-slate-500 mt-1">Average grade points across subjects</p>
+            </div>
+
+            <!-- Total Marks -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5">
+                <div class="flex items-center justify-between mb-1">
+                    <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Marks</span>
+                    <span class="text-[11px] font-semibold text-slate-400" id="kpiSubjectCount">5 Subjects</span>
+                </div>
+                <div class="flex items-baseline gap-1.5">
+                    <span id="kpiTotalMarks" class="text-3xl font-extrabold text-slate-900 tabular-nums">392</span>
+                    <span id="kpiMaxMarks" class="text-xs font-semibold text-slate-400">/ 500</span>
+                </div>
+                <p id="kpiBestWorst" class="text-[11px] text-slate-500 mt-1">Highest: CS &bull; Lowest: Eng</p>
+            </div>
+        </section>
+
+        <!-- Main Grid: Subject Controls + Charts -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+            <!-- LEFT: Subject Sliders & Impact Table -->
+            <section class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 sm:p-6">
+                <div class="flex flex-col gap-3 mb-4 pb-3 border-b border-slate-100">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div>
+                            <h2 class="text-base font-bold text-slate-800">Subjects &amp; Marks Controls</h2>
+                            <p class="text-xs text-slate-500">Fail line is <strong>33/100</strong> separately for Mid Sem, Final Sem, and Overall.</p>
+                        </div>
+                    </div>
+                    <!-- Subject Selection & Add Controls -->
+                    <div class="flex flex-wrap items-center gap-2 pt-1">
+                        <select id="subjectPresetSelect" class="flex-1 min-w-[180px] text-xs font-medium text-slate-700 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 focus:outline-none focus:border-indigo-500 cursor-pointer">
+                            <option value="Physics">Physics</option>
+                            <option value="Chemistry">Chemistry</option>
+                            <option value="Biology">Biology</option>
+                            <option value="History">History</option>
+                            <option value="Geography">Geography</option>
+                            <option value="Political Science">Political Science</option>
+                            <option value="Accounting">Accounting</option>
+                            <option value="Business Studies">Business Studies</option>
+                            <option value="Python Programming">Python Programming</option>
+                            <option value="Statistics">Statistics</option>
+                            <option value="Machine Learning">Machine Learning</option>
+                            <option value="Custom">Custom Subject...</option>
+                        </select>
+                        <button id="addSubjectBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white transition cursor-pointer shrink-0">
+                            <span>+ Add Selected</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Subject Cards Container -->
+                <div id="subjectsContainer" class="space-y-4">
+                    <!-- Populated dynamically by JavaScript -->
+                </div>
+            </section>
+
+            <!-- RIGHT: Charts & Insights -->
+            <section class="lg:col-span-5 space-y-6">
+
+                <!-- Impact Alert Box -->
+                <div id="insightCard" class="bg-indigo-600 rounded-2xl p-5 text-white card-shadow transition-colors duration-300">
+                    <div class="flex items-start gap-3">
+                        <div class="p-2 rounded-xl bg-white/15 shrink-0">
+                            <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z" />
+                            </svg>
+                        </div>
+                        <div>
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-indigo-100 mb-1">Live Impact Tracker</h3>
+                            <p id="insightText" class="text-sm leading-relaxed text-white/95">
+                                Move any subject's slider to see how much your overall average increases or decreases.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Chart 1: Subject Breakdown (Mid vs Final vs Weighted Total) -->
+                <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5">
+                    <h2 class="text-sm font-bold text-slate-800 mb-0.5">Subject Performance Breakdown</h2>
+                    <p class="text-xs text-slate-500 mb-4">Weighted Total (out of 100) compared across all subjects</p>
+                    <div class="relative w-full h-64">
+                        <canvas id="subjectBarChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Chart 2: Current vs Baseline Average -->
+                <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5">
+                    <h2 class="text-sm font-bold text-slate-800 mb-0.5">Mid Sem vs. Final Sem vs. Baseline</h2>
+                    <p class="text-xs text-slate-500 mb-4">See how Final Sem shifts your overall semester average</p>
+                    <div class="relative w-full h-52">
+                        <canvas id="summaryChart"></canvas>
+                    </div>
+                </div>
+
+            </section>
+        </div>
+    </main>
+
+    <!-- Application Script -->
+    <script>
+        // Default subject list (marks out of 100 for each exam)
+        const DEFAULT_SUBJECTS = [
+            { id: 1, name: 'Mathematics', mid: 78, final: 84 },
+            { id: 2, name: 'Computer Science', mid: 88, final: 92 },
+            { id: 3, name: 'Data Analysis', mid: 74, final: 80 },
+            { id: 4, name: 'Economics', mid: 70, final: 76 },
+            { id: 5, name: 'English Comm.', mid: 68, final: 74 }
+        ];
+
+        // State
+        let subjects = JSON.parse(JSON.stringify(DEFAULT_SUBJECTS));
+        let midWeight = 40; // 40% mid, 60% final
+        let baselineAvg = 0;
+        let baselineGpa = 0;
+        let nextId = 6;
+        let lastChangedInfo = null; // Tracks the latest slider change for the insight box
+
+        // Chart instances
+        let subjectBarChart = null;
+        let summaryChart = null;
+
+        // Grading Scale (10-point university style with 33/100 pass line)
+        function getGradeDetails(score) {
+            if (score >= 90) return { letter: 'A+', gpa: 10.0, desc: 'Outstanding', color: 'text-emerald-700', bg: 'bg-emerald-50 border-emerald-200' };
+            if (score >= 80) return { letter: 'A',  gpa: 9.0,  desc: 'Excellent',   color: 'text-teal-700',    bg: 'bg-teal-50 border-teal-200' };
+            if (score >= 70) return { letter: 'B+', gpa: 8.0,  desc: 'Very Good',   color: 'text-indigo-700',  bg: 'bg-indigo-50 border-indigo-200' };
+            if (score >= 60) return { letter: 'B',  gpa: 7.0,  desc: 'Good',        color: 'text-sky-700',     bg: 'bg-sky-50 border-sky-200' };
+            if (score >= 50) return { letter: 'C',  gpa: 6.0,  desc: 'Average',     color: 'text-amber-700',   bg: 'bg-amber-50 border-amber-200' };
+            if (score >= 33) return { letter: 'D',  gpa: 5.0,  desc: 'Pass',        color: 'text-orange-700',  bg: 'bg-orange-50 border-orange-200' };
+            return { letter: 'F', gpa: 0.0, desc: 'Fail (<33)', color: 'text-rose-700', bg: 'bg-rose-50 border-rose-200' };
+        }
+
+        function computeTotals() {
+            const finalWeight = 100 - midWeight;
+            const showMid = midWeight > 0;
+            let totalWeighted = 0;
+            let totalMid = 0;
+            let totalFinal = 0;
+            let totalGpa = 0;
+            let hasFail = false;
+
+            const details = subjects.map(sub => {
+                const weighted = (sub.mid * (midWeight / 100)) + (sub.final * (finalWeight / 100));
+                const grade = getGradeDetails(weighted);
+                const midFail = showMid && sub.mid < 33;
+                const finalFail = sub.final < 33;
+                const overallFail = weighted < 33;
+                if (midFail || finalFail || overallFail) hasFail = true;
+
+                totalWeighted += weighted;
+                totalMid += sub.mid;
+                totalFinal += sub.final;
+                totalGpa += grade.gpa;
+
+                return { ...sub, weighted, grade, midFail, finalFail, overallFail };
+            });
+
+            const count = subjects.length || 1;
+            return {
+                details,
+                avgWeighted: totalWeighted / count,
+                avgMid: totalMid / count,
+                avgFinal: totalFinal / count,
+                avgGpa: totalGpa / count,
+                totalMarks: totalWeighted,
+                maxMarks: subjects.length * 100,
+                hasFail
+            };
+        }
+
+        function saveBaseline() {
+            const totals = computeTotals();
+            baselineAvg = totals.avgWeighted;
+            baselineGpa = totals.avgGpa;
+            lastChangedInfo = null;
+            updateDashboard();
+        }
+
+        function renderSubjectCards() {
+            const container = document.getElementById('subjectsContainer');
+            const finalWeight = 100 - midWeight;
+            container.innerHTML = '';
+
+            subjects.forEach((sub) => {
+                const weighted = (sub.mid * (midWeight / 100)) + (sub.final * (finalWeight / 100));
+                const showMid = midWeight > 0;
+                const isMidFail = showMid && sub.mid < 33;
+                const isFinalFail = sub.final < 33;
+                const isFail = weighted < 33 || isMidFail || isFinalFail;
+                const grade = getGradeDetails(weighted);
+
+                const card = document.createElement('div');
+                card.className = isFail
+                    ? 'p-4 rounded-xl border border-rose-300 bg-rose-50/40 hover:bg-rose-50/60 transition'
+                    : 'p-4 rounded-xl border border-slate-200 bg-slate-50/60 hover:bg-slate-50 transition';
+                card.innerHTML = `
+                    <div class="flex items-center justify-between gap-2 mb-3">
+                        <div class="flex items-center gap-2 flex-1 min-w-0">
+                            <input type="text" value="${sub.name}" data-id="${sub.id}" class="subject-name-input text-sm font-bold text-slate-800 bg-transparent border-b border-transparent hover:border-slate-300 focus:border-indigo-500 focus:outline-none w-full max-w-[200px] truncate" />
+                            <span class="text-[11px] font-bold px-2 py-0.5 rounded-md border ${isFail ? 'bg-rose-50 border-rose-200 text-rose-700' : `${grade.bg} ${grade.color}`} shrink-0">${grade.letter}${isFail ? ' • FAIL' : ''}</span>
+                        </div>
+                        <div class="flex items-center gap-3 shrink-0">
+                            <div class="text-right">
+                                <span class="text-sm font-extrabold ${isFail ? 'text-rose-600' : 'text-slate-900'} tabular-nums">${weighted.toFixed(1)}</span>
+                                <span class="text-[11px] text-slate-400">/100</span>
+                            </div>
+                            ${subjects.length > 1 ? `
+                            <button type="button" data-id="${sub.id}" class="remove-subject-btn text-slate-400 hover:text-rose-600 transition cursor-pointer p-1" title="Remove Subject">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                                </svg>
+                            </button>` : ''}
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 ${showMid ? 'sm:grid-cols-2' : ''} gap-4">
+                        ${showMid ? `
+                        <!-- Mid Sem Slider & Separate Fail Line -->
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <span class="font-medium text-indigo-700">Mid Sem (${midWeight}%)</span>
+                                <span class="font-bold ${isMidFail ? 'text-rose-600' : 'text-slate-800'} tabular-nums" id="midVal-${sub.id}">${sub.mid}/100</span>
+                            </div>
+                            <input type="range" min="0" max="100" step="1" value="${sub.mid}" data-id="${sub.id}" data-type="mid" class="mark-slider">
+                            <div class="flex items-center justify-between text-[10px] font-semibold mt-1">
+                                <span class="text-rose-600">Fail: 33/100</span>
+                                <span class="${isMidFail ? 'text-rose-600' : 'text-emerald-600'}" id="midStatus-${sub.id}">${isMidFail ? 'FAIL' : 'PASS'}</span>
+                            </div>
+                            <div class="relative w-full h-1.5 bg-slate-200 rounded-full overflow-visible mt-0.5">
+                                <div class="h-full rounded-full transition-all duration-150 ${isMidFail ? 'bg-rose-500' : 'bg-indigo-500'}" id="midBar-${sub.id}" style="width: ${Math.min(100, Math.max(0, sub.mid))}%"></div>
+                                <div class="absolute top-[-2px] bottom-[-2px] w-0.5 bg-rose-600 rounded-full" style="left: 33%;" title="Mid Sem Fail Line: 33/100"></div>
+                            </div>
+                        </div>` : ''}
+
+                        <!-- Final Sem Slider & Separate Fail Line -->
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <span class="font-medium text-teal-700">Final Sem (${finalWeight}%)</span>
+                                <span class="font-bold ${isFinalFail ? 'text-rose-600' : 'text-slate-800'} tabular-nums" id="finalVal-${sub.id}">${sub.final}/100</span>
+                            </div>
+                            <input type="range" min="0" max="100" step="1" value="${sub.final}" data-id="${sub.id}" data-type="final" class="mark-slider final-slider">
+                            <div class="flex items-center justify-between text-[10px] font-semibold mt-1">
+                                <span class="text-rose-600">Fail: 33/100</span>
+                                <span class="${isFinalFail ? 'text-rose-600' : 'text-emerald-600'}" id="finalStatus-${sub.id}">${isFinalFail ? 'FAIL' : 'PASS'}</span>
+                            </div>
+                            <div class="relative w-full h-1.5 bg-slate-200 rounded-full overflow-visible mt-0.5">
+                                <div class="h-full rounded-full transition-all duration-150 ${isFinalFail ? 'bg-rose-500' : 'bg-teal-500'}" id="finalBar-${sub.id}" style="width: ${Math.min(100, Math.max(0, sub.final))}%"></div>
+                                <div class="absolute top-[-2px] bottom-[-2px] w-0.5 bg-rose-600 rounded-full" style="left: 33%;" title="Final Sem Fail Line: 33/100"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Overall Fail Line Indicator -->
+                    <div class="mt-3 pt-2.5 border-t border-slate-200/70">
+                        <div class="flex items-center justify-between text-[10px] font-semibold mb-1">
+                            <span class="text-rose-600">Overall Fail Line: 33/100</span>
+                            <span class="${weighted < 33 ? 'text-rose-600' : isFail ? 'text-amber-600' : 'text-emerald-600'}">${weighted < 33 ? (33 - weighted).toFixed(1) + ' marks short' : isFail ? 'Check individual exam' : '+' + (weighted - 33).toFixed(1) + ' above pass'}</span>
+                        </div>
+                        <div class="relative w-full h-2 bg-slate-200 rounded-full overflow-visible">
+                            <div class="h-full rounded-full transition-all duration-150 ${weighted < 33 ? 'bg-rose-500' : isFail ? 'bg-amber-500' : 'bg-emerald-500'}" style="width: ${Math.min(100, Math.max(0, weighted))}%"></div>
+                            <div class="absolute top-[-3px] bottom-[-3px] w-0.5 bg-rose-600 rounded-full" style="left: 33%;" title="Fail Line: 33/100"></div>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+
+            // Attach listeners for dynamic subject inputs
+            container.querySelectorAll('.mark-slider').forEach(slider => {
+                slider.addEventListener('input', (e) => {
+                    const id = Number(e.target.dataset.id);
+                    const type = e.target.dataset.type;
+                    const newVal = Number(e.target.value);
+                    const sub = subjects.find(s => s.id === id);
+                    if (!sub) return;
+
+                    const oldAvg = computeTotals().avgWeighted;
+                    const oldMark = sub[type];
+                    sub[type] = newVal;
+                    const newAvg = computeTotals().avgWeighted;
+                    const delta = newAvg - oldAvg;
+
+                    lastChangedInfo = {
+                        name: sub.name,
+                        exam: type === 'mid' ? 'Mid Sem' : 'Final Sem',
+                        oldMark,
+                        newMark: newVal,
+                        avgDelta: delta
+                    };
+
+                    // Update numeric readout and individual exam fail bar smoothly
+                    const valEl = document.getElementById(`${type}Val-${id}`);
+                    const statusEl = document.getElementById(`${type}Status-${id}`);
+                    const barEl = document.getElementById(`${type}Bar-${id}`);
+                    const isExamFail = newVal < 33;
+
+                    valEl.textContent = `${newVal}/100`;
+                    valEl.className = `font-bold ${isExamFail ? 'text-rose-600' : 'text-slate-800'} tabular-nums`;
+                    if (statusEl) {
+                        statusEl.textContent = isExamFail ? 'FAIL' : 'PASS';
+                        statusEl.className = isExamFail ? 'text-rose-600' : 'text-emerald-600';
+                    }
+                    if (barEl) {
+                        barEl.style.width = `${Math.min(100, Math.max(0, newVal))}%`;
+                        barEl.className = `h-full rounded-full transition-all duration-150 ${isExamFail ? 'bg-rose-500' : type === 'mid' ? 'bg-indigo-500' : 'bg-teal-500'}`;
+                    }
+                    updateDashboard();
+                });
+
+                // Re-render card badges cleanly on release
+                slider.addEventListener('change', () => {
+                    renderSubjectCards();
+                });
+            });
+
+            container.querySelectorAll('.subject-name-input').forEach(input => {
+                input.addEventListener('input', (e) => {
+                    const id = Number(e.target.dataset.id);
+                    const sub = subjects.find(s => s.id === id);
+                    if (sub) {
+                        sub.name = e.target.value.trim() || 'Subject';
+                        updateDashboard();
+                    }
+                });
+            });
+
+            container.querySelectorAll('.remove-subject-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const id = Number(e.currentTarget.dataset.id);
+                    subjects = subjects.filter(s => s.id !== id);
+                    renderSubjectCards();
+                    updateDashboard();
+                });
+            });
+        }
+
+        function initCharts() {
+            const barCtx = document.getElementById('subjectBarChart').getContext('2d');
+            subjectBarChart = new Chart(barCtx, {
+                type: 'bar',
+                data: {
+                    labels: [],
+                    datasets: [
+                        {
+                            label: 'Weighted Score (/100)',
+                            data: [],
+                            backgroundColor: 'rgba(79, 70, 229, 0.82)',
+                            borderColor: '#4338CA',
+                            borderWidth: 1.5,
+                            borderRadius: 8,
+                            barPercentage: 0.65,
+                            order: 2
+                        },
+                        {
+                            label: 'Fail Line (33/100)',
+                            data: [],
+                            type: 'line',
+                            borderColor: '#E11D48',
+                            borderWidth: 2,
+                            borderDash: [6, 4],
+                            pointRadius: 0,
+                            fill: false,
+                            order: 1
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: { duration: 250 },
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'bottom',
+                            labels: {
+                                boxWidth: 12,
+                                font: { size: 11 },
+                                color: '#475569'
+                            }
+                        },
+                        tooltip: {
+                            backgroundColor: '#1E293B',
+                            cornerRadius: 8,
+                            callbacks: {
+                                label: ctx => ctx.datasetIndex === 1
+                                    ? 'Fail Line: 33 / 100'
+                                    : `Score: ${ctx.parsed.y.toFixed(1)} / 100`
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            min: 0,
+                            max: 100,
+                            grid: { color: '#F1F5F9' },
+                            ticks: { color: '#64748B', font: { size: 11 } }
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: { color: '#334155', font: { size: 11, weight: '600' } }
+                        }
+                    }
+                }
+            });
+
+            const sumCtx = document.getElementById('summaryChart').getContext('2d');
+            summaryChart = new Chart(sumCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['Mid Sem Avg', 'Final Sem Avg', 'Baseline Avg', 'Current Avg'],
+                    datasets: [{
+                        label: 'Average %',
+                        data: [0, 0, 0, 0],
+                        backgroundColor: [
+                            'rgba(79, 70, 229, 0.8)',
+                            'rgba(13, 148, 136, 0.8)',
+                            'rgba(148, 163, 184, 0.75)',
+                            'rgba(16, 185, 129, 0.85)'
+                        ],
+                        borderRadius: 8,
+                        barPercentage: 0.55
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: { duration: 250 },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: '#1E293B',
+                            cornerRadius: 8,
+                            callbacks: {
+                                label: ctx => `Average: ${ctx.parsed.y.toFixed(2)}%`
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            min: 0,
+                            max: 100,
+                            grid: { color: '#F1F5F9' },
+                            ticks: { color: '#64748B', font: { size: 11 } }
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: { color: '#334155', font: { size: 11, weight: '600' } }
+                        }
+                    }
+                }
+            });
+        }
+
+        function formatDeltaBadge(el, delta, suffix = '') {
+            const rounded = delta.toFixed(2);
+            if (delta > 0.005) {
+                el.textContent = `▲ +${rounded}${suffix}`;
+                el.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200';
+            } else if (delta < -0.005) {
+                el.textContent = `▼ ${rounded}${suffix}`;
+                el.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200';
+            } else {
+                el.textContent = `0.00${suffix}`;
+                el.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600';
+            }
+        }
+
+        function updateDashboard() {
+            const totals = computeTotals();
+            const overallGrade = getGradeDetails(totals.avgWeighted);
+            const avgDelta = totals.avgWeighted - baselineAvg;
+            const gpaDelta = totals.avgGpa - baselineGpa;
+
+            // Weightage labels
+            document.getElementById('midWeightLabel').textContent = `${midWeight}%`;
+            document.getElementById('finalWeightLabel').textContent = `${100 - midWeight}%`;
+
+            // KPIs
+            document.getElementById('kpiOverallAvg').textContent = `${totals.avgWeighted.toFixed(2)}%`;
+            document.getElementById('kpiBaselineHint').textContent = `Baseline: ${baselineAvg.toFixed(2)}%`;
+            formatDeltaBadge(document.getElementById('avgDeltaBadge'), avgDelta, '%');
+
+            document.getElementById('kpiLetterGrade').textContent = overallGrade.letter;
+            document.getElementById('kpiGradeDesc').textContent = overallGrade.desc;
+            const statusPill = document.getElementById('kpiStatusPill');
+            if (totals.hasFail) {
+                statusPill.textContent = 'AT RISK';
+                statusPill.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200';
+            } else {
+                statusPill.textContent = 'PASS';
+                statusPill.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200';
+            }
+
+            document.getElementById('kpiGpa').textContent = totals.avgGpa.toFixed(2);
+            formatDeltaBadge(document.getElementById('gpaDeltaBadge'), gpaDelta);
+
+            document.getElementById('kpiTotalMarks').textContent = Math.round(totals.totalMarks);
+            document.getElementById('kpiMaxMarks').textContent = `/ ${totals.maxMarks}`;
+            document.getElementById('kpiSubjectCount').textContent = `${subjects.length} Subject${subjects.length === 1 ? '' : 's'}`;
+
+            // Highest & lowest subjects
+            if (totals.details.length > 0) {
+                const sorted = [...totals.details].sort((a, b) => b.weighted - a.weighted);
+                const best = sorted[0];
+                const worst = sorted[sorted.length - 1];
+                document.getElementById('kpiBestWorst').textContent = `Top: ${best.name} (${best.weighted.toFixed(0)}) • Low: ${worst.name} (${worst.weighted.toFixed(0)})`;
+            }
+
+            // Live Impact Insight Box
+            const insightCard = document.getElementById('insightCard');
+            const insightText = document.getElementById('insightText');
+            if (lastChangedInfo && Math.abs(lastChangedInfo.avgDelta) > 0.001) {
+                const isUp = lastChangedInfo.avgDelta > 0;
+                insightCard.className = isUp
+                    ? 'bg-emerald-600 rounded-2xl p-5 text-white card-shadow transition-colors duration-300'
+                    : 'bg-rose-600 rounded-2xl p-5 text-white card-shadow transition-colors duration-300';
+                const verb = isUp ? 'increased' : 'decreased';
+                const sign = isUp ? '+' : '';
+                insightText.innerHTML = `Adjusting <strong>${lastChangedInfo.name} (${lastChangedInfo.exam})</strong> from ${lastChangedInfo.oldMark} to <strong>${lastChangedInfo.newMark}</strong> ${verb} your overall average by <strong>${sign}${lastChangedInfo.avgDelta.toFixed(2)}%</strong>.`;
+            } else if (Math.abs(avgDelta) > 0.01) {
+                const isUp = avgDelta > 0;
+                insightCard.className = isUp
+                    ? 'bg-emerald-600 rounded-2xl p-5 text-white card-shadow transition-colors duration-300'
+                    : 'bg-rose-600 rounded-2xl p-5 text-white card-shadow transition-colors duration-300';
+                insightText.innerHTML = `Your current average is <strong>${isUp ? '+' : ''}${avgDelta.toFixed(2)}%</strong> compared to your saved baseline (${baselineAvg.toFixed(2)}%).`;
+            } else {
+                insightCard.className = 'bg-indigo-600 rounded-2xl p-5 text-white card-shadow transition-colors duration-300';
+                insightText.innerHTML = `Move any subject's Mid or Final slider to see how every extra mark shifts your overall semester average.`;
+            }
+
+            // Update Subject Bar Chart
+            subjectBarChart.data.labels = totals.details.map(d => d.name.length > 10 ? d.name.slice(0, 10) + '…' : d.name);
+            subjectBarChart.data.datasets[0].data = totals.details.map(d => d.weighted);
+            subjectBarChart.data.datasets[0].backgroundColor = totals.details.map(d =>
+                d.weighted >= 80 ? 'rgba(13, 148, 136, 0.85)' :
+                d.weighted >= 60 ? 'rgba(79, 70, 229, 0.82)' :
+                d.weighted >= 33 ? 'rgba(245, 158, 11, 0.85)' :
+                                   'rgba(225, 29, 72, 0.85)'
+            );
+            subjectBarChart.data.datasets[1].data = totals.details.map(() => 33);
+            subjectBarChart.update();
+
+            // Update Summary Chart
+            if (midWeight === 0) {
+                summaryChart.data.labels = ['Final Sem Avg', 'Baseline Avg', 'Current Avg'];
+                summaryChart.data.datasets[0].data = [totals.avgFinal, baselineAvg, totals.avgWeighted];
+                summaryChart.data.datasets[0].backgroundColor = [
+                    'rgba(13, 148, 136, 0.8)',
+                    'rgba(148, 163, 184, 0.75)',
+                    'rgba(16, 185, 129, 0.85)'
+                ];
+            } else {
+                summaryChart.data.labels = ['Mid Sem Avg', 'Final Sem Avg', 'Baseline Avg', 'Current Avg'];
+                summaryChart.data.datasets[0].data = [totals.avgMid, totals.avgFinal, baselineAvg, totals.avgWeighted];
+                summaryChart.data.datasets[0].backgroundColor = [
+                    'rgba(79, 70, 229, 0.8)',
+                    'rgba(13, 148, 136, 0.8)',
+                    'rgba(148, 163, 184, 0.75)',
+                    'rgba(16, 185, 129, 0.85)'
+                ];
+            }
+            summaryChart.update();
+        }
+
+        // Bind global controls
+        document.getElementById('weightSlider').addEventListener('input', (e) => {
+            midWeight = Number(e.target.value);
+            renderSubjectCards();
+            updateDashboard();
+        });
+
+        document.getElementById('finalOnlyBtn').addEventListener('click', () => {
+            midWeight = 0;
+            document.getElementById('weightSlider').value = 0;
+            renderSubjectCards();
+            updateDashboard();
+        });
+
+        document.getElementById('addSubjectBtn').addEventListener('click', () => {
+            const select = document.getElementById('subjectPresetSelect');
+            const selectedName = select.value === 'Custom'
+                ? `Subject ${subjects.length + 1}`
+                : select.value;
+
+            subjects.push({
+                id: nextId++,
+                name: selectedName,
+                mid: 75,
+                final: 75
+            });
+            renderSubjectCards();
+            updateDashboard();
+        });
+
+        document.getElementById('setBaselineBtn').addEventListener('click', () => {
+            saveBaseline();
+        });
+
+        document.getElementById('resetBtn').addEventListener('click', () => {
+            subjects = JSON.parse(JSON.stringify(DEFAULT_SUBJECTS));
+            midWeight = 40;
+            document.getElementById('weightSlider').value = 40;
+            nextId = 6;
+            saveBaseline();
+            renderSubjectCards();
+            updateDashboard();
+        });
+
+        // Initialize app
+        window.addEventListener('DOMContentLoaded', () => {
+            initCharts();
+            saveBaseline();
+            renderSubjectCards();
+            updateDashboard();
+        });
+    </script>
+</body>
+</html>
