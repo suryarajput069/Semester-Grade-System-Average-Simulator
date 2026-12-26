@@ -4,7 +4,7 @@ A single-page web app to test how Mid Semester and Final Semester marks affect y
 
 ## 🔗 Live Demo
 
-**[▶ Open the Live App](https://YOUR-USERNAME.github.io/YOUR-REPO-NAME/)**
+**[▶ Open the Live App](https://suryarajput069.github.io/Semester-Grade-System-Average-Simulator/)**
 
 ## 📸 Screenshots
 
@@ -54,7 +54,7 @@ A single-page web app to test how Mid Semester and Final Semester marks affect y
 No installation or build step is needed. An internet connection is required to load the CDN libraries.
 
 ```bash
-git clone https://github.com/YOUR-USERNAME/YOUR-REPO-NAME.git
+git clone   https://github.com/suryarajput069/Semester-Grade-System-Average-Simulator.git
 cd YOUR-REPO-NAME
 ```
 
